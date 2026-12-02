@@ -1,0 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 210 40% 98%;
+        --foreground: 222 47% 11%;
+        --card: 0 0% 100%;
+        --card-foreground: 222 47% 11%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 222 47% 11%;
+        --primary: 221 83% 53%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 214 100% 97%;
+        --secondary-foreground: 224 76% 48%;
+        --muted: 210 40% 96%;
+        --muted-foreground: 215 16% 47%;
+        --accent: 173 80% 40%;
+        --accent-foreground: 0 0% 100%;
+        --destructive: 347 77% 50%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 214 32% 91%;
+        --input: 214 32% 91%;
+        --ring: 221 83% 53%;
+        --chart-1: 221 83% 53%;
+        --chart-2: 173 80% 40%;
+        --chart-3: 251 60% 70%;
+        --chart-4: 38 92% 50%;
+        --chart-5: 347 77% 50%;
+        --radius: 0.9rem;
+    }
+}
+
+@layer base {
+    * { @apply border-border; }
+    body {
+        @apply bg-background text-foreground antialiased;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        overflow-x: hidden;
+    }
+    ::selection { background: #e0ebff; color: #0f172a; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f0f5ff; }
+    ::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 3px; }
+}
+
+@layer components {
+    .cf-card { @apply bg-white border border-slate-200/80 rounded-2xl shadow-[0_4px_20px_-2px_rgba(15,23,42,0.04)]; }
+    .wecare-card { @apply cf-card transition-[transform,box-shadow,border-color] duration-300; }
+    .wecare-card:hover { @apply -translate-y-1 border-wecare-200 shadow-[0_16px_36px_-6px_rgba(37,99,235,0.12)]; }
+    .glass-badge { background: rgba(255,255,255,.94); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.85); box-shadow: 0 10px 25px -5px rgba(37,99,235,.12); }
+    .cf-input { @apply w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition-colors focus:border-wecare-500 focus:ring-2 focus:ring-wecare-100 disabled:bg-slate-50; }
+    .cf-label { @apply block text-xs font-semibold text-slate-600 mb-1.5; }
+    .cf-btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 h-10 text-sm font-semibold transition-[background-color,box-shadow,transform] active:scale-[.98] disabled:opacity-60 disabled:pointer-events-none; }
+    .cf-btn-primary { @apply cf-btn bg-wecare-600 text-white hover:bg-wecare-700 shadow-md shadow-wecare-600/25; }
+    .cf-btn-outline { @apply cf-btn bg-white text-wecare-700 border border-wecare-200 hover:bg-wecare-50; }
+    .cf-btn-ghost { @apply cf-btn text-slate-600 hover:bg-slate-100; }
+    .cf-btn-danger { @apply cf-btn bg-rose-600 text-white hover:bg-rose-700 shadow-md shadow-rose-600/25; }
+    .cf-btn-sm { @apply h-8 px-3 text-xs; }
+    .cf-th { @apply text-left text-[11px] font-bold uppercase tracking-wide text-slate-500 px-4 py-3 whitespace-nowrap; }
+    .cf-td { @apply px-4 py-3 text-sm text-slate-700 align-middle; }
+    .fade-up { animation: fadeUp .5s cubic-bezier(.16,1,.3,1) both; }
+}
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

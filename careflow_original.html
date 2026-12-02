@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareFlow — Your Health, Our Commitment</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for Subtle Interactive 3D background -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        wecare: {
+                            50: '#f0f5ff',
+                            100: '#e0ebff',
+                            200: '#c7dafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#0f172a',
+                            lightBg: '#edf3fe'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphic floating badges */
+        .glass-badge {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.12);
+        }
+
+        /* Card Hover Effects */
+        .wecare-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .wecare-card:hover {
+            border-color: #c7dafe;
+            transform: translateY(-4px);
+            box-shadow: 0 16px 36px -6px rgba(37, 99, 235, 0.12);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f0f5ff; }
+        ::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2563eb; }
+    </style>
+</head>
+<body class="relative antialiased selection:bg-wecare-100 selection:text-wecare-900">
+
+    <!-- NAVIGATION HEADER (COMPACT HEIGHT) -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-100 h-16 flex items-center">
+        <div class="max-w-7xl mx-auto px-6 w-full flex items-center justify-between">
+            
+            <!-- Brand Logo -->
+            <a href="#" class="flex items-center gap-2 group">
+                <div class="w-8 h-8 rounded-lg bg-wecare-600 flex items-center justify-center text-white shadow-md shadow-wecare-600/30 group-hover:bg-wecare-700 transition-colors">
+                    <i data-lucide="plus-square" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <span class="text-xl font-extrabold tracking-tight text-slate-900">
+                    Care<span class="text-wecare-600">Flow</span>
+                </span>
+            </a>
+
+            <!-- Navigation Links -->
+            <nav class="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600">
+                <a href="#about" class="hover:text-wecare-600 transition-colors">About Us</a>
+                <a href="#services" class="hover:text-wecare-600 transition-colors">Services</a>
+                <a href="#specialists" class="hover:text-wecare-600 transition-colors">Our Specialist</a>
+                <a href="#how-it-works" class="hover:text-wecare-600 transition-colors">How We Work</a>
+                <a href="#emergency" class="hover:text-wecare-600 transition-colors flex items-center gap-1.5 text-rose-600 font-bold">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span> Emergency
+                </a>
+            </nav>
+
+            <!-- Authentication Actions -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="openModal('loginModal')" class="px-4 py-1.5 text-xs font-semibold text-wecare-700 bg-white hover:bg-wecare-50 border border-wecare-200 rounded-full transition-all shadow-sm">
+                    Login
+                </button>
+                <button onclick="openModal('registerModal')" class="px-4 py-1.5 text-xs font-semibold text-white bg-wecare-600 hover:bg-wecare-700 rounded-full shadow-md shadow-wecare-600/30 transition-all">
+                    Register
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- PERFECTLY SCALED HERO SECTION (FIT 100VH ABOVE THE FOLD) -->
+    <section class="relative h-[calc(100vh-4rem)] min-h-[580px] max-h-[720px] flex items-center overflow-hidden bg-gradient-to-b from-[#edf4ff] via-[#f5f9ff] to-white border-b border-slate-100">
+        
+        <!-- Interactive 3D Canvas Background -->
+        <div id="three-canvas-container" class="absolute inset-0 pointer-events-none z-0"></div>
+
+        <div class="max-w-7xl mx-auto px-6 w-full relative z-10 h-full flex items-center">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center w-full">
+                
+                <!-- Hero Text Left (Scaled & Compact Layout) -->
+                <div class="lg:col-span-5 space-y-4">
+                    
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wecare-100/80 border border-wecare-200 text-wecare-700 text-[11px] font-extrabold uppercase tracking-wide">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Certified Care Provider
+                    </div>
+
+                    <h1 class="text-3xl sm:text-4xl lg:text-4xl xl:text-5xl font-extrabold text-slate-900 leading-[1.15] tracking-tight">
+                        Your Health, Our Commitment— <br />
+                        <span class="text-wecare-600">Today and Always</span>
+                    </h1>
+
+                    <p class="text-slate-600 text-xs sm:text-sm leading-relaxed max-w-md font-medium">
+                        Quality healthcare rooted in trust, innovation, and personalized attention for patients of all ages with 24/7 direct access to top physicians.
+                    </p>
+
+                    <!-- Compact Action Buttons -->
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <button onclick="openModal('registerModal')" class="px-5 py-2.5 text-xs font-bold text-white bg-wecare-600 hover:bg-wecare-700 rounded-full shadow-md shadow-wecare-600/30 transition-all flex items-center gap-2">
+                            <span>Book An Appointment</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <a href="#how-it-works" class="px-5 py-2.5 text-xs font-bold text-wecare-700 bg-white hover:bg-wecare-50 rounded-full border border-wecare-200 transition-all">
+                            How We Work
+                        </a>
+                    </div>
+
+                    <!-- Social Proof Avatar Stack & Ratings -->
+                    <div class="flex items-center gap-3 pt-2">
+                        <div class="flex -space-x-2 overflow-hidden">
+                            <img class="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="Patient">
+                            <img class="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80" alt="Patient">
+                            <img class="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80" alt="Patient">
+                            <img class="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80" alt="Patient">
+                        </div>
+                        <div>
+                            <div class="flex items-center text-amber-400 text-xs">
+                                ★★★★★
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-800">2.5K Patient Reviews</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hero Doctor Image Right (Constrained Fit Canvas) -->
+                <div class="lg:col-span-7 relative flex justify-center lg:justify-end">
+                    
+                    <div class="relative w-full max-w-lg lg:max-w-xl max-h-[380px] sm:max-h-[440px] rounded-3xl overflow-visible">
+                        
+                        <!-- Doctor Team Cutout Container -->
+                        <div class="w-full h-full rounded-3xl overflow-hidden shadow-2xl border border-white/60 bg-white">
+                            <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=900&auto=format&fit=crop&q=80" 
+                                 alt="CareFlow Doctors Team" 
+                                 class="w-full h-[380px] sm:h-[430px] object-cover object-top hover:scale-102 transition-transform duration-500">
+                        </div>
+
+                        <!-- Top-Left Floating Specialist Pill Badge -->
+                        <div class="absolute -top-3 left-3 sm:-left-4 glass-badge p-2 pr-4 rounded-full flex items-center gap-2.5 shadow-lg">
+                            <div class="flex -space-x-2 overflow-hidden">
+                                <img class="inline-block h-7 w-7 rounded-full ring-2 ring-white object-cover" src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=100&auto=format&fit=crop&q=80" alt="Doctor">
+                                <img class="inline-block h-7 w-7 rounded-full ring-2 ring-white object-cover" src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=100&auto=format&fit=crop&q=80" alt="Doctor">
+                                <div class="w-7 h-7 rounded-full bg-wecare-600 text-white flex items-center justify-center text-[10px] font-bold ring-2 ring-white">+</div>
+                            </div>
+                            <span class="text-xs font-extrabold text-slate-900">300+ Specialists</span>
+                        </div>
+
+                        <!-- Bottom-Right Floating Emergency Badge -->
+                        <a href="tel:8085550111" class="absolute -bottom-3 right-3 sm:right-4 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-full shadow-xl border border-slate-100 flex items-center gap-2.5 hover:scale-105 transition-transform">
+                            <div class="w-8 h-8 rounded-full bg-wecare-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <div class="text-left">
+                                <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-wide">24X7 Emergency Hotline</span>
+                                <span class="block text-xs font-extrabold text-slate-900">(808) 555–0111</span>
+                            </div>
+                        </a>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- STREAMLINED EMERGENCY CARE SECTION -->
+    <section id="emergency" class="py-14 bg-gradient-to-b from-rose-50/60 via-white to-wecare-50 border-b border-rose-100">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-bold uppercase tracking-wider mb-2">
+                        <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span> Immediate Trauma Care
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">24/7 Immediate Medical Response</h2>
+                    <p class="text-slate-600 text-xs mt-1 max-w-xl">Instant triage assessment and direct phone connection to emergency board physicians.</p>
+                </div>
+                
+                <button onclick="triggerSOSAlert()" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-full shadow-lg shadow-rose-600/30 transition-all flex items-center justify-center gap-2 shrink-0">
+                    <i data-lucide="siren" class="w-4 h-4"></i> TRIGGER SOS ALERT
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                
+                <!-- Quick Hotline Call Card -->
+                <div class="bg-white border border-rose-100 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-md shadow-rose-500/20 mb-3">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900 mb-1">Direct ER Hotline</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed mb-4">Direct dispatch connection with guaranteed pickup under 10 seconds.</p>
+                    </div>
+
+                    <a href="tel:8085550111" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold rounded-xl flex items-center justify-center gap-2 text-xs transition-all shadow-md">
+                        <i data-lucide="phone-call" class="w-3.5 h-3.5"></i> Call (808) 555–0111
+                    </a>
+                </div>
+
+                <!-- Trauma Center Card -->
+                <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20 mb-3">
+                            <i data-lucide="heart-pulse" class="w-4 h-4"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900 mb-1">Level 1 Trauma Unit</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed mb-4">Surgical team on standby 24/7 for cardiac, stroke, and acute trauma.</p>
+                    </div>
+
+                    <button onclick="openModal('registerModal')" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-all">
+                        Pre-Register Visit
+                    </button>
+                </div>
+
+                <!-- Urgent Care Hotline Card -->
+                <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="w-9 h-9 rounded-xl bg-wecare-600 text-white flex items-center justify-center shadow-md shadow-wecare-600/20 mb-3">
+                            <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900 mb-1">Pediatric & Acute Care</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed mb-4">Immediate triage for pediatric fever, allergic reactions, and severe injuries.</p>
+                    </div>
+
+                    <button onclick="triggerSOSAlert()" class="w-full py-2.5 bg-wecare-50 hover:bg-wecare-100 text-wecare-700 border border-wecare-200 font-bold rounded-xl text-xs transition-all">
+                        Request Urgent Consult
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- BLUE HIGHLIGHT RIBBON BAR -->
+    <section id="services" class="bg-wecare-600 py-10 text-white">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <div class="flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                        <i data-lucide="stethoscope" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold mb-1">Expert Medical Care</h3>
+                        <p class="text-wecare-100 text-xs leading-relaxed">Direct access to board-certified doctors across 30+ medical specialties.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                        <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold mb-1">Instant Online Booking</h3>
+                        <p class="text-wecare-100 text-xs leading-relaxed">Reserve your doctor appointments in seconds with live availability scheduling.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                        <i data-lucide="shield-heart" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold mb-1">Secure Digital Health</h3>
+                        <p class="text-wecare-100 text-xs leading-relaxed">HIPAA encrypted medical records, e-prescriptions, and telehealth suite.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- SPECIALISTS / ABOUT SECTION -->
+    <section id="specialists" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-xs font-bold text-wecare-600 uppercase tracking-widest">Our Medical Team</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">World-Class Specialists Dedicated To You</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                
+                <!-- Doctor 1 -->
+                <div class="wecare-card rounded-2xl overflow-hidden group">
+                    <img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=500&auto=format&fit=crop&q=80" alt="Doctor" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="p-4">
+                        <span class="text-[10px] font-bold text-wecare-600 uppercase">Cardiology</span>
+                        <h3 class="text-sm font-bold text-slate-900">Dr. Sarah Jenkins</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">12+ Years Experience</p>
+                    </div>
+                </div>
+
+                <!-- Doctor 2 -->
+                <div class="wecare-card rounded-2xl overflow-hidden group">
+                    <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=500&auto=format&fit=crop&q=80" alt="Doctor" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="p-4">
+                        <span class="text-[10px] font-bold text-wecare-600 uppercase">Neurology</span>
+                        <h3 class="text-sm font-bold text-slate-900">Dr. Michael Chen</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">15+ Years Experience</p>
+                    </div>
+                </div>
+
+                <!-- Doctor 3 -->
+                <div class="wecare-card rounded-2xl overflow-hidden group">
+                    <img src="https://images.unsplash.com/photo-1594824813566-7885a6a21fb4?w=500&auto=format&fit=crop&q=80" alt="Doctor" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="p-4">
+                        <span class="text-[10px] font-bold text-wecare-600 uppercase">Pediatrics</span>
+                        <h3 class="text-sm font-bold text-slate-900">Dr. Elena Rostova</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">9+ Years Experience</p>
+                    </div>
+                </div>
+
+                <!-- Doctor 4 -->
+                <div class="wecare-card rounded-2xl overflow-hidden group">
+                    <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=500&auto=format&fit=crop&q=80" alt="Doctor" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="p-4">
+                        <span class="text-[10px] font-bold text-wecare-600 uppercase">Orthopedics</span>
+                        <h3 class="text-sm font-bold text-slate-900">Dr. Marcus Vance</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">14+ Years Experience</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS SECTION -->
+    <section id="how-it-works" class="py-16 bg-slate-50 border-t border-slate-100">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-xs font-bold text-wecare-600 uppercase tracking-widest">Simple Step Guide</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">How CareFlow Works For You</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative">
+                    <div class="w-9 h-9 rounded-full bg-wecare-100 text-wecare-600 font-extrabold flex items-center justify-center text-xs mb-3">01</div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1.5">Create Account</h3>
+                    <p class="text-slate-600 text-xs leading-relaxed">Register as a patient or doctor within seconds using our streamlined portal.</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative">
+                    <div class="w-9 h-9 rounded-full bg-wecare-100 text-wecare-600 font-extrabold flex items-center justify-center text-xs mb-3">02</div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1.5">Choose Specialist</h3>
+                    <p class="text-slate-600 text-xs leading-relaxed">Select from verified physicians, read patient ratings, and pick a slot.</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative">
+                    <div class="w-9 h-9 rounded-full bg-wecare-100 text-wecare-600 font-extrabold flex items-center justify-center text-xs mb-3">03</div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1.5">Receive Quality Care</h3>
+                    <p class="text-slate-600 text-xs leading-relaxed">Visit the hospital or consult online with instant digital e-prescriptions.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-white py-8">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-wecare-600 flex items-center justify-center text-white font-bold text-xs">
+                    +
+                </div>
+                <span class="text-base font-extrabold">CareFlow</span>
+            </div>
+            <p class="text-xs text-slate-400">© 2026 CareFlow Hospital Management System. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- MODAL: LOGIN (REDESIGNED BASED ON IMAGE) -->
+    <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md hidden">
+        <div class="bg-white w-full max-w-4xl rounded-[32px] overflow-hidden relative shadow-2xl border border-slate-100 grid grid-cols-1 md:grid-cols-12 min-h-[500px]">
+            
+            <!-- Close Button -->
+            <button onclick="closeModal('loginModal')" class="absolute top-5 right-5 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Left Panel: Teal Decorative Curve & Doctor Graphic -->
+            <div class="md:col-span-6 bg-[#00A896] relative p-8 flex flex-col justify-between overflow-hidden text-white">
+                <!-- Background Decorative Pattern -->
+                <div class="absolute inset-0 opacity-15 pointer-events-none bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                <div class="absolute -bottom-16 -right-16 w-64 h-64 rounded-full bg-[#028090] opacity-50 blur-2xl pointer-events-none"></div>
+
+                <!-- Quote Section -->
+                <div class="relative z-10 max-w-xs pt-4">
+                    <span class="text-5xl font-serif text-slate-900/30 leading-none block font-black">“</span>
+                    <h3 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-slate-900 leading-tight">
+                        Putting People First In Every Healthcare Moment
+                    </h3>
+                </div>
+
+                <!-- Doctor Illustration Image Cutout -->
+                <div class="relative z-10 mt-6 flex justify-center">
+                    <img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=600&auto=format&fit=crop&q=80" 
+                         alt="Doctor CareFlow" 
+                         class="w-full max-w-[260px] h-[280px] object-cover object-top rounded-2xl shadow-xl ring-4 ring-white/20">
+                </div>
+            </div>
+
+            <!-- Right Panel: Form Inputs -->
+            <div class="md:col-span-6 p-8 sm:p-10 flex flex-col justify-center bg-white relative z-10">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Welcome Back!</h2>
+                    <p class="text-xs text-slate-400 mt-1">Enter your email and password.</p>
+                </div>
+
+                <form onsubmit="handleAuthSubmit(event, 'Welcome back to CareFlow!')" class="space-y-4 max-w-sm mx-auto w-full">
+                    <!-- Email Field -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </div>
+                        <input type="email" required placeholder="Enter Email Id" class="w-full pl-11 pr-4 py-3 rounded-full bg-slate-100/80 border border-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#00A896] transition-all">
+                    </div>
+
+                    <!-- Password Field -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </div>
+                        <input type="password" required placeholder="Enter Password" class="w-full pl-11 pr-4 py-3 rounded-full bg-slate-100/80 border border-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#00A896] transition-all">
+                    </div>
+
+                    <!-- Forget Password Link -->
+                    <div class="text-right">
+                        <a href="#" onclick="alert('Password reset link sent to your email!')" class="text-[11px] font-semibold text-slate-600 hover:text-[#00A896] transition-colors">Forget Password?</a>
+                    </div>
+
+                    <!-- Login Submit Button -->
+                    <button type="submit" class="w-full py-3 text-xs font-extrabold text-white bg-[#56C596] hover:bg-[#00A896] rounded-full shadow-md shadow-[#56C596]/30 transition-all">
+                        Login
+                    </button>
+
+                    <!-- OR Divider -->
+                    <div class="relative flex py-2 items-center">
+                        <div class="flex-grow border-t border-slate-200"></div>
+                        <span class="flex-shrink mx-3 text-[10px] font-bold text-slate-400 uppercase">OR</span>
+                        <div class="flex-grow border-t border-slate-200"></div>
+                    </div>
+
+                    <!-- Social Sign-In Buttons -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" onclick="handleAuthSubmit(event, 'Google Sign-In successful!')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+                            <span>Google</span>
+                        </button>
+
+                        <button type="button" onclick="handleAuthSubmit(event, 'Facebook Sign-In successful!')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all">
+                            <svg class="w-4 h-4 fill-[#1877F2]" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                            <span>Facebook</span>
+                        </button>
+                    </div>
+
+                    <!-- Register Toggle -->
+                    <div class="text-center pt-2">
+                        <p class="text-xs text-slate-500 font-medium">
+                            Don't have account? 
+                            <button type="button" onclick="closeModal('loginModal'); openModal('registerModal');" class="font-extrabold text-[#00A896] hover:underline">Register Now</button>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: REGISTER (MATCHING SPLIT-CARD DESIGN) -->
+    <div id="registerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md hidden">
+        <div class="bg-white w-full max-w-4xl rounded-[32px] overflow-hidden relative shadow-2xl border border-slate-100 grid grid-cols-1 md:grid-cols-12 min-h-[500px]">
+            
+            <!-- Close Button -->
+            <button onclick="closeModal('registerModal')" class="absolute top-5 right-5 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Left Panel: Teal Decorative Curve & Doctor Graphic -->
+            <div class="md:col-span-6 bg-[#00A896] relative p-8 flex flex-col justify-between overflow-hidden text-white">
+                <div class="absolute inset-0 opacity-15 pointer-events-none bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                
+                <div class="relative z-10 max-w-xs pt-4">
+                    <span class="text-5xl font-serif text-slate-900/30 leading-none block font-black">“</span>
+                    <h3 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-slate-900 leading-tight">
+                        Join Our World-Class Healthcare Network
+                    </h3>
+                </div>
+
+                <div class="relative z-10 mt-6 flex justify-center">
+                    <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=600&auto=format&fit=crop&q=80" 
+                         alt="Doctor CareFlow" 
+                         class="w-full max-w-[260px] h-[280px] object-cover object-top rounded-2xl shadow-xl ring-4 ring-white/20">
+                </div>
+            </div>
+
+            <!-- Right Panel: Registration Form -->
+            <div class="md:col-span-6 p-8 sm:p-10 flex flex-col justify-center bg-white relative z-10">
+                <div class="text-center mb-5">
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Create Account</h2>
+                    <p class="text-xs text-slate-400 mt-1">Get started with personalized care in seconds.</p>
+                </div>
+
+                <form onsubmit="handleAuthSubmit(event, 'Account registered successfully!')" class="space-y-3.5 max-w-sm mx-auto w-full">
+                    <!-- Full Name Field -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                        <input type="text" required placeholder="Full Name" class="w-full pl-11 pr-4 py-2.5 rounded-full bg-slate-100/80 border border-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#00A896] transition-all">
+                    </div>
+
+                    <!-- Email Field -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </div>
+                        <input type="email" required placeholder="Enter Email Id" class="w-full pl-11 pr-4 py-2.5 rounded-full bg-slate-100/80 border border-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#00A896] transition-all">
+                    </div>
+
+                    <!-- Role Select Field -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        </div>
+                        <select class="w-full pl-11 pr-4 py-2.5 rounded-full bg-slate-100/80 border border-transparent text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-[#00A896] transition-all appearance-none">
+                            <option>Patient</option>
+                            <option>Doctor / Specialist</option>
+                            <option>Hospital Administrator</option>
+                        </select>
+                    </div>
+
+                    <!-- Password Field -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </div>
+                        <input type="password" required placeholder="Create Password" class="w-full pl-11 pr-4 py-2.5 rounded-full bg-slate-100/80 border border-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#00A896] transition-all">
+                    </div>
+
+                    <!-- Register Submit Button -->
+                    <button type="submit" class="w-full py-3 text-xs font-extrabold text-white bg-[#56C596] hover:bg-[#00A896] rounded-full shadow-md shadow-[#56C596]/30 transition-all">
+                        Register Now
+                    </button>
+
+                    <!-- Login Toggle -->
+                    <div class="text-center pt-2">
+                        <p class="text-xs text-slate-500 font-medium">
+                            Already have an account? 
+                            <button type="button" onclick="closeModal('registerModal'); openModal('loginModal');" class="font-extrabold text-[#00A896] hover:underline">Login Here</button>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SOS ALERT CONFIRMATION -->
+    <div id="sosModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md hidden">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 relative shadow-2xl border border-rose-100 text-center">
+            <button onclick="closeModal('sosModal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 animate-bounce">
+                <i data-lucide="siren" class="w-6 h-6"></i>
+            </div>
+
+            <h3 class="text-xl font-black text-slate-900">SOS Emergency Signal</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                Transmit high-priority alert to CareFlow Command Center with your geolocation.
+            </p>
+
+            <div class="my-4 bg-slate-50 rounded-2xl p-3 border border-slate-200/80 text-left space-y-1.5">
+                <div class="flex justify-between text-[11px]">
+                    <span class="font-semibold text-slate-500">Target Station:</span>
+                    <span class="font-bold text-slate-900">Main ER Unit</span>
+                </div>
+                <div class="flex justify-between text-[11px]">
+                    <span class="font-semibold text-slate-500">Est. Dispatch Time:</span>
+                    <span class="font-bold text-rose-600">Under 60 Seconds</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="closeModal('sosModal')" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all">
+                    Cancel
+                </button>
+                <button onclick="confirmSOSDispatch()" class="py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold rounded-xl shadow-md shadow-rose-600/30 transition-all">
+                    Confirm SOS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2.5 translate-y-20 opacity-0 transition-all duration-300 text-xs font-semibold">
+        <i data-lucide="check-circle" class="w-4 h-4 text-wecare-500"></i>
+        <span id="toastMsg">Action completed</span>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Modal Helpers
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // SOS Alert Logic
+        function triggerSOSAlert() { openModal('sosModal'); }
+
+        function confirmSOSDispatch() {
+            closeModal('sosModal');
+            handleAuthSubmit({ preventDefault: () => {} }, "🚨 EMERGENCY SOS ACTIVATED! Dispatcher is contacting you.");
+        }
+
+        function handleAuthSubmit(e, message) {
+            if (e && e.preventDefault) e.preventDefault();
+            closeModal('loginModal');
+            closeModal('registerModal');
+            
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // ========================================================
+        // THREE.JS SUBTLE 3D HERO BACKGROUND PARTICLES
+        // ========================================================
+        function initThreeJS() {
+            const container = document.getElementById('three-canvas-container');
+            if (!container) return;
+            
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 15;
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Floating Light Blue Sphere Particle Field
+            const count = 65;
+            const geometry = new THREE.SphereGeometry(0.1, 12, 12);
+            const material = new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.25 });
+            
+            const group = new THREE.Group();
+            for(let i = 0; i < count; i++) {
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.x = (Math.random() - 0.5) * 30;
+                mesh.position.y = (Math.random() - 0.5) * 20;
+                mesh.position.z = (Math.random() - 0.5) * 15;
+                group.add(mesh);
+            }
+            scene.add(group);
+
+            // Animation Loop
+            function animate() {
+                requestAnimationFrame(animate);
+                group.rotation.y += 0.0012;
+                group.rotation.x += 0.0006;
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        window.onload = function() {
+            initThreeJS();
+        };
+    </script>
+</body>
+</html>
