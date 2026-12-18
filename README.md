@@ -162,7 +162,7 @@ The latest verification results, known test caveats, and the manual smoke checkl
 ## Security notes
 
 - Never commit `.env`, credentials, real patient records, or generated storage/test artifacts. The repository ignores those paths, and the readiness pass removed previously tracked generated artifacts from the current tree.
-- Rotate the admin credentials if you previously pushed a repository containing test/credential notes; see [docs/security-audit.md](docs/security-audit.md).
+- Rotate every credential/key that appeared in earlier public commits (admin password, JWT/email/S3 secrets, third-party analytics key); see [docs/security-audit.md](docs/security-audit.md#history-remediation-and-required-owner-actions). The history has been rewritten to purge those files, but rotation is still required.
 - Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License

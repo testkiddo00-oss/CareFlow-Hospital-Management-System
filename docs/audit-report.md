@@ -68,15 +68,15 @@ See [testing.md](testing.md) for commands and details, and [security-audit.md](s
 
 ## Git state and safety
 
-- Branches: `chore/github-readiness` (work branch), `backup/pre-github-readiness` (backup at original state).
-- No force-push, no history rewrite, no branch deletion, no database reset performed.
-- Remote push was **not** performed pending explicit owner approval and authentication check.
+- History was rewritten on 2026-12-18 to purge sensitive scaffolding from all commits: new root `88e952b`, sanitized previous `main` `1592ea9`, and the readiness commit `b077e16`. Any existing clone of the old history should be reset/re-cloned.
+- Branches: `main` and `chore/github-readiness` point at the rewritten readiness commit; `backup/pre-github-readiness` points at the sanitized pre-readiness state (`1592ea9`).
+- No history rewrite of unrelated branches, no database reset, and no branch deletion on the remote were performed.
 - Existing untracked local files (`.env` files, `auth_testing.md`, `test_result.md`, `memory/`, `test_reports/`, Postman dirs, `backend/storage_data/`) were intentionally left on disk and are ignored by Git.
 
 ## Required follow-ups before/after publishing
 
-1. **Rotate compromised credentials.** Earlier public commits contain an admin email/password, synthetic demo/test credentials, and a third-party analytics key. Rotation is required; optionally purge history with owner-approved `git filter-repo` and coordinated force-push.
-2. **Review the staged diff** and confirm the commit message/branch before pushing `chore/github-readiness` (or merging it to `main`).
-3. **Let GitHub Actions run** on the push/PR and verify the backend and frontend jobs pass in CI.
+1. **Rotate compromised credentials.** Earlier public commits contained an admin email/password, synthetic demo/test credentials, and a third-party PostHog/Emergent key. Although those files are purged from the rewritten history, rotation/removal at the provider is still required.
+2. **Publish the rewritten history** with a force-with-lease push to `main` (requires GitHub authentication), then verify the remote branch contains no sensitive paths/objects. Old GitHub caches may still show old commit SHAs until refreshed or purged by GitHub Support.
+3. **Let GitHub Actions run** after the push and verify the backend and frontend jobs pass in CI.
 4. **Deployment hardening** per [deployment.md](deployment.md): HTTPS single origin, MongoDB auth/TLS/backups, S3 or persistent storage, SMTP/Resend keys, `SEED_DEMO_DATA=false`, reverse-proxy headers/CSP, `/docs` policy.
 5. **Consider next roadmap items:** shared rate limiter, pagination, frontend tests/E2E, dependency scanning, Vite migration.

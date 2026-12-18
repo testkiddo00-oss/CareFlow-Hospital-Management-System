@@ -32,7 +32,7 @@ This document records the security review performed for the GitHub-readiness pas
 | Error/log hygiene | Forgot-password email failures are logged without the reset token or link and return the same generic response. |
 | Response hardening | Added `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Cache-Control: no-store` for `/api/*` responses; downloads already set private/no-store and sanitized filenames. |
 | Dependency hygiene | Replaced the stale Emergent-era dependency dump and internal tarball URL in `backend/requirements.txt` with minimal pinned runtime requirements; added `requirements-dev.txt` for tests. |
-| Third-party scripts/config | Removed external Emergent overlay/analytics scripts from `frontend/public/index.html` and external `@emergentbase` plugin requirements from `frontend/craco.config.js`; renamed the malformed health-check plugin file so the optional health endpoint works. |
+| Third-party scripts/config | Removed external Emergent overlay/analytics scripts from `frontend/public/index.html` and external Emergent plugin requirements from `frontend/craco.config.js` (all references and the analytics key were also purged from history); renamed the malformed health-check plugin file so the optional health endpoint works. |
 | Repository hygiene | Untracked generated artifacts (`__pycache__`, uploaded report PDFs, test reports, `memory/`, Postman files) and credential-bearing scaffolding (`auth_testing.md`, `test_result.md`); expanded `.gitignore`; sanitized `.env.example` files to remove a real-looking admin email and document every variable. |
 | Tests | Made state-dependent tests deterministic (isolated temporary doctor fixtures for slot tests, self-contained pending/verification tests, cleanup of created users/prescriptions), removed the stale Emergent preview URL default, and made the CORS test configuration-aware while always asserting untrusted origins are rejected. |
 
@@ -45,27 +45,29 @@ This document records the security review performed for the GitHub-readiness pas
   - Frontend production build completes successfully. Report/prescription access-control and file-type tests pass.
 - Not performed: third-party penetration test, live-provider security test for S3/SMTP/Resend, browser CSP audit, dependency CVE audit (`pip-audit`/`npm audit`).
 
-## Required owner actions (public repository history)
+## History remediation and required owner actions
 
-The repository is public, and earlier commits contain material that must be treated as compromised:
+The repository is public, and earlier commits contained material that must be treated as compromised:
 
-- An admin email address and password in old test/scaffolding files.
+- An admin email address and password in old test/scaffolding files (`auth_testing.md`, `memory/PRD.md`, `backend/tests/conftest.py`, old `.env.example`, saved pytest/Python artifacts).
 - Synthetic demo/staff passwords and test credentials in committed test notes/reports.
-- A third-party analytics/project key in the original `frontend/public/index.html`.
+- A third-party PostHog project API key and Emergent script reference in the original `frontend/public/index.html`.
 - Uploaded/generated report PDFs and Python bytecode in the old tree.
 
-**Rotating these values does not remove them from Git history.** The owner should:
+**History remediation (2026-12-18):** all sensitive paths and values were removed from every commit by rewriting the repository history (new root commit `88e952b` and sanitized previous `main` `1592ea9`; the old history was pruned from local refs/objects). `main` now points to the rewritten history; publishing it to GitHub requires a force-with-lease push over the old remote `main` (`f7a1508`). Public clones/caches with the old commits must be reset or re-cloned because commit hashes changed.
 
-1. Rotate the admin password for any environment that ever used the published value, plus any JWT secret, email-provider keys, S3 keys, and the third-party analytics key.
-2. Audit `users`, `audit_logs`, and provider dashboards for unexpected access.
-3. Optionally purge history with `git filter-repo` (or GitHub support) and a coordinated force-push. This rewrites public history and requires explicit owner approval and coordination with collaborators; it was intentionally **not** done in this pass.
-4. Keep `SEED_DEMO_DATA=false` in every deployed environment.
+**Rewriting history does not "un-expose" credentials.** The owner must still:
+
+1. Rotate the admin password for any environment that ever used the published value, plus any JWT secret, email-provider keys, S3 keys, and the third-party PostHog/Emergent key; disable or delete the old PostHog project if it is no longer used.
+2. Audit `users`, `audit_logs`, and third-party provider dashboards for unexpected access.
+3. Keep `SEED_DEMO_DATA=false` in every deployed environment.
+4. Optionally contact GitHub Support to purge cached old commit views/unreachable objects, since old commit SHAs may remain temporarily accessible through caches even after the force-push.
 
 ## Residual risks and recommendations
 
 | Risk | Notes / recommendation |
 | --- | --- |
-| Published credentials in Git history | Rotate immediately; consider history purge (above). |
+| Exposed credentials in earlier public history | Purged from all commits by history rewrite on 2026-12-18 (force-push to publish), but still rotate every exposed credential/key. GitHub caches may retain old SHAs temporarily. |
 | In-process rate limiting | Resets on restart and is not shared across Uvicorn workers/instances. Use a single worker or a shared store (e.g. Redis) before scaling. |
 | No MFA / SSO | Staff and admin accounts rely on passwords; add MFA for privileged roles in production. |
 | Refresh tokens are not rotated per device | Logout/password change invalidates all sessions; fine for this scope, consider rotation for higher assurance. |
