@@ -33,6 +33,8 @@ jobs:
       JWT_SECRET: ci-only-jwt-secret-not-for-production-0123456789abcdefghijklmnopqrstuvwxyz
       FRONTEND_URL: https://careflow.example
       CORS_ORIGINS: https://careflow.example
+      # Tests call the API over plain HTTP at 127.0.0.1; keep cookies non-Secure in CI.
+      COOKIE_SECURE: "false"
       ADMIN_EMAIL: admin@careflow-ci.org
       # Ephemeral credential for this throwaway CI database only; never reuse it.
       ADMIN_PASSWORD: CiOnlyAdmin-${{ github.run_id }}-Pass!aA1
