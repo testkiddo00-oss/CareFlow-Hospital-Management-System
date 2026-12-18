@@ -33,12 +33,12 @@ jobs:
       JWT_SECRET: ci-only-jwt-secret-not-for-production-0123456789abcdefghijklmnopqrstuvwxyz
       FRONTEND_URL: https://careflow.example
       CORS_ORIGINS: https://careflow.example
-      ADMIN_EMAIL: admin@careflow.test
+      ADMIN_EMAIL: admin@careflow-ci.org
       # Ephemeral credential for this throwaway CI database only; never reuse it.
       ADMIN_PASSWORD: CiOnlyAdmin-${{ github.run_id }}-Pass!aA1
       SEED_DEMO_DATA: "true"
       EMAIL_PROVIDER: console
-      EMAIL_FROM: CareFlow Hospital <no-reply@careflow.test>
+      EMAIL_FROM: CareFlow Hospital <no-reply@careflow-ci.org>
       STORAGE_PROVIDER: local
       STORAGE_LOCAL_DIR: ./storage_data
       REACT_APP_BACKEND_URL: http://127.0.0.1:8001
