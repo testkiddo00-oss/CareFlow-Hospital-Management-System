@@ -12,7 +12,7 @@ Prepare the existing CareFlow Hospital Management System for public GitHub prese
 
 | Area | Result |
 | --- | --- |
-| Backend pytest suite (against local FastAPI + MongoDB) | **55 passed** in 97.31s (latest local run after all fixes) |
+| Backend pytest suite (against local FastAPI + MongoDB) | **55 passed** in 96.76s (latest local run after all fixes) |
 | Frontend production build (`npm run build`) | **Compiled successfully** (main 426.72 kB gzip, CSS 13.02 kB gzip) |
 | Python syntax check on modified backend files | Passed |
 | Health-check webpack plugin require | Loads successfully |
@@ -20,7 +20,7 @@ Prepare the existing CareFlow Hospital Management System for public GitHub prese
 | Admin credential rotation | New password login **200**, old published password login **401** |
 | Public GitHub tree/history | Rewritten; old sensitive files/values absent; old commit metadata scrubbed |
 | Legacy repository | Private, 0 forks, sanitized `main`; Actions disabled, run/artifacts/caches removed |
-| GitHub Actions CI | Backend pytest + frontend `npm ci`/`npm run build` — see latest run result below |
+| GitHub Actions CI | Backend pytest + frontend `npm ci`/`npm run build` — both jobs pass in GitHub Actions on `main`; see `.github/workflows/ci.yml` and the repository Actions tab |
 | Live production deployment | Not performed |
 | S3, SMTP, Resend provider integrations | Not tested against live credentials |
 | Frontend automated tests | None exist; manual smoke checklist documented in `docs/testing.md` |

@@ -52,11 +52,11 @@ Test isolation notes:
 
 ## Latest verified results
 
-Verified on **2026-12-18** against the working tree on branch `chore/github-readiness`, using local MongoDB and a locally started FastAPI server:
+Verified on **2026-12-18** against the working tree on `main`, using local MongoDB and a locally started FastAPI server:
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Backend regression/security suite | `REACT_APP_BACKEND_URL=http://localhost:8001 python -m pytest tests -q` (in `backend/`) | **55 passed** in 97.31s |
+| Backend regression/security suite | `REACT_APP_BACKEND_URL=http://localhost:8001 python -m pytest tests -q` (in `backend/`) | **55 passed** in 96.76s |
 | Frontend production build | `npm run build` (in `frontend/`, after dependency/config cleanup) | **Compiled successfully** — `main` 426.72 kB gzip, CSS 13.02 kB gzip |
 | Health-check plugin files | `node -e "require('./plugins/health-check/webpack-health-plugin')"` | Loads successfully |
 | GitHub Actions CI | `.github/workflows/ci.yml` (`Backend tests` + `Frontend production build`) | Verified on `main`; see the repository Actions runs for the latest result |
