@@ -2,7 +2,7 @@
 
 Date: 2026-12-18
 Public repository: `testkiddo00-oss/CareFlow-Hospital-Management-System` (public, default branch `main`)
-Legacy repository: `testkiddo00-oss/CareFlow-Hospital-Management-System-legacy-private` (private, sanitized, pending deletion)
+Legacy repository: `testkiddo00-oss/CareFlow-Hospital-Management-System-legacy-private` (private, archived/read-only, sanitized, pending deletion)
 
 ## Objective
 
@@ -19,7 +19,7 @@ Prepare the existing CareFlow Hospital Management System for public GitHub prese
 | Local provider report storage / console email | Exercised by tests and local verification |
 | Admin credential rotation | New password login **200**, old published password login **401** |
 | Public GitHub tree/history | Rewritten; old sensitive files/values absent; old commit metadata scrubbed |
-| Legacy repository | Private, 0 forks, sanitized `main`; Actions disabled, run/artifacts/caches removed |
+| Legacy repository | Private, archived (read-only), 0 forks, sanitized `main`; Actions disabled, run/artifacts/caches removed |
 | GitHub Actions CI | Backend pytest + frontend `npm ci`/`npm run build` — both jobs pass in GitHub Actions on `main`; see `.github/workflows/ci.yml` and the repository Actions tab |
 | Live production deployment | Not performed |
 | S3, SMTP, Resend provider integrations | Not tested against live credentials |
@@ -76,7 +76,7 @@ See [testing.md](testing.md) for commands and details, and [security-audit.md](s
 
 - **History rewrites earlier in the pass:** sensitive paths/values were removed from every commit (initial rewritten root `78eefa3`, followed by readiness `8341802` and docs `89baa4a`). Old author/committer email metadata was scrubbed to `testkiddo00@gmail.com`; the rewritten history was force-pushed to the public repository.
 - **Public repository:** `testkiddo00-oss/CareFlow-Hospital-Management-System` (public, 0 forks) contains only the rewritten commits; old objects were pruned locally (`git cat-file -e` fails for old SHAs, including `88e952b`, `1592ea9`, `b9dca22`, `f7a1508`, `aaef37f`).
-- **Legacy repository:** the former public repository was force-pushed with sanitized history, renamed to `testkiddo00-oss/CareFlow-Hospital-Management-System-legacy-private`, and made private (0 forks). GitHub Actions was disabled and its workflow run, artifacts, and caches were deleted. Public URLs return 404, but old unreachable commit objects still exist inside the private repository and remain retrievable by authenticated repository users until the repo is deleted or GitHub Support purges them.
+- **Legacy repository:** the former public repository was force-pushed with sanitized history, renamed to `testkiddo00-oss/CareFlow-Hospital-Management-System-legacy-private`, made private (0 forks), and archived (read-only). GitHub Actions was disabled and its workflow run, artifacts, and caches were deleted. Public URLs return 404, but old unreachable commit objects still exist inside the private repository and remain retrievable by authenticated repository users until the repo is deleted or GitHub Support purges them.
 - **Admin password:** rotated locally to a random 28-character value stored only in ignored `backend/.env`; MongoDB hash updated, `token_version` incremented to 11, pending reset tokens and lockouts cleared. Verified new password login returns 200 and the old leaked password returns 401. No other local user matched the old password. The backend was restarted with the new `.env`.
 - **Working disk cleanup:** ignored credential-bearing files (`auth_testing.md`, `test_result.md`, `memory/`, `test_reports/`, `__pycache__`, pytest caches), the temporary old-history bundle/bare repository, and helper scripts/logs were overwritten and removed. Synthetic patient storage (`backend/storage_data`) and `.env` were preserved.
 - **GitHub search check:** public code search returned 0 results for the old admin email, old password, old author email, and old analytics key.
