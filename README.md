@@ -4,7 +4,6 @@
 
 CareFlow is a full-stack hospital management system that connects **patients, doctors, receptionists, and administrators** in one web application. It covers public doctor discovery and emergency SOS, schedule-driven appointment booking with double-booking protection, clinical records and prescriptions, medical report uploads, role-based dashboards, in-app notifications, and hospital configuration.
 
-> **Demo / educational project.** CareFlow is not certified for clinical use or regulatory compliance (HIPAA, GDPR, etc.) as-is. Do not store real patient data without an independent security, privacy, and compliance review.
 
 ## Features
 
