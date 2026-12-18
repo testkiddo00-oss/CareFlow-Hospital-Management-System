@@ -1,7 +1,7 @@
 """CareFlow backend API regression tests."""
 import os
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -337,12 +337,35 @@ class TestEmergency:
 
 # ---------- Notifications ----------
 class TestNotifications:
-    def test_list_and_read_all(self, patient_s):
-        r = patient_s.get(f"{BASE_URL}/api/notifications")
-        assert r.status_code == 200
-        body = r.json()
-        assert "items" in body and "unread" in body
-        r2 = patient_s.post(f"{BASE_URL}/api/notifications/read-all")
-        assert r2.status_code == 200
-        r3 = patient_s.get(f"{BASE_URL}/api/notifications")
-        assert r3.json()["unread"] == 0
+    def test_list_and_read_all(self, admin_s):
+        # Use an isolated, non-patient account with no shared state so parallel
+        # tests cannot add notifications/reminders between calls.
+        suffix = os.urandom(4).hex()
+        email = f"test_notif_{suffix}@careflow.demo"
+        r = admin_s.post(f"{BASE_URL}/api/admin/users", json={
+            "role": "receptionist", "name": f"TEST_Notif {suffix}",
+            "email": email, "password": "Password@123", "phone": "9000099998"})
+        assert r.status_code == 200, r.text
+        uid = r.json()["id"]
+        try:
+            s = login({"email": email, "password": "Password@123"})
+            now = datetime.now(timezone.utc).isoformat()
+            mdb.notifications.insert_many([
+                {"id": os.urandom(8).hex(), "user_id": uid, "title": "TEST_Notif 1",
+                 "message": "first", "type": "info", "link": "", "read": False, "created_at": now},
+                {"id": os.urandom(8).hex(), "user_id": uid, "title": "TEST_Notif 2",
+                 "message": "second", "type": "info", "link": "", "read": False, "created_at": now},
+            ])
+            r = s.get(f"{BASE_URL}/api/notifications")
+            assert r.status_code == 200
+            body = r.json()
+            assert "items" in body and "unread" in body and body["unread"] == 2
+            r2 = s.post(f"{BASE_URL}/api/notifications/read-all")
+            assert r2.status_code == 200
+            r3 = s.get(f"{BASE_URL}/api/notifications")
+            assert r3.status_code == 200 and r3.json()["unread"] == 0
+        finally:
+            mdb.notifications.delete_many({"user_id": uid})
+            mdb.audit_logs.delete_many({"user_id": uid})
+            mdb.login_attempts.delete_many({"identifier": email})
+            mdb.users.delete_many({"id": uid})

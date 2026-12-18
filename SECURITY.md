@@ -25,7 +25,7 @@ This is a demo/educational project maintained on the `main` branch. Security fix
 
 - CareFlow is **not** certified for clinical use or regulatory compliance (HIPAA, GDPR, etc.). Do not deploy it with real patient data without an independent security, privacy, and compliance review.
 - Demo accounts created by `SEED_DEMO_DATA=true` use publicly documented passwords and must never be enabled in production.
-- Credentials that were committed in earlier revisions of this public repository must be treated as compromised and rotated; see [docs/security-audit.md](docs/security-audit.md).
+- Credentials that were committed in earlier revisions of this public repository must be treated as compromised and rotated; see [docs/security-audit.md](docs/security-audit.md#history-remediation-and-required-owner-actions). The exposed admin password has been rotated locally and the sensitive files/values were purged from public Git history, but third-party keys (such as the old analytics key) still need provider-side revocation.
 - `POST /api/public/emergency` creates an internal alert only. It does not dispatch ambulances, SMS, or external emergency services.
 
 ## Safe harbour

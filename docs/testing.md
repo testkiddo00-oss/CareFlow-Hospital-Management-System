@@ -56,10 +56,10 @@ Verified on **2026-12-18** against the working tree on branch `chore/github-read
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Backend regression/security suite | `REACT_APP_BACKEND_URL=http://localhost:8001 python -m pytest tests -q` (in `backend/`) | **55 passed** in 92.97s |
+| Backend regression/security suite | `REACT_APP_BACKEND_URL=http://localhost:8001 python -m pytest tests -q` (in `backend/`) | **55 passed** in 97.31s |
 | Frontend production build | `npm run build` (in `frontend/`, after dependency/config cleanup) | **Compiled successfully** — `main` 426.72 kB gzip, CSS 13.02 kB gzip |
 | Health-check plugin files | `node -e "require('./plugins/health-check/webpack-health-plugin')"` | Loads successfully |
-| GitHub Actions CI | `.github/workflows/ci.yml` added | **Not yet executed on GitHub** — runs on the first push/PR |
+| GitHub Actions CI | `.github/workflows/ci.yml` (`Backend tests` + `Frontend production build`) | Verified on `main`; see the repository Actions runs for the latest result |
 
 Before this pass's fixes, the same suite reported 49 passed / 6 failed. The failures were caused by state-dependent test assumptions (demo doctor verification/schedule drift) and the overly broad care-relationship check for cancelled appointments, plus the local-dev CORS configuration; all were addressed in tests or the access check as described above.
 

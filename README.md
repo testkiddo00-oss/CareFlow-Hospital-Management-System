@@ -162,7 +162,8 @@ The latest verification results, known test caveats, and the manual smoke checkl
 ## Security notes
 
 - Never commit `.env`, credentials, real patient records, or generated storage/test artifacts. The repository ignores those paths, and the readiness pass removed previously tracked generated artifacts from the current tree.
-- Rotate every credential/key that appeared in earlier public commits (admin password, JWT/email/S3 secrets, third-party analytics key); see [docs/security-audit.md](docs/security-audit.md#history-remediation-and-required-owner-actions). The history has been rewritten to purge those files, but rotation is still required.
+- The previously exposed admin password has been rotated locally (the old value is rejected), and the sensitive files/values were purged from public Git history by a rewrite; see [docs/security-audit.md](docs/security-audit.md#history-remediation-and-required-owner-actions).
+- Any third-party keys that may have appeared in old commits (e.g., the PostHog/Emergent project key, or JWT/email/S3 secrets used outside this workspace) must still be rotated or revoked at the provider. Never commit `.env` or generated storage/test artifacts.
 - Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License

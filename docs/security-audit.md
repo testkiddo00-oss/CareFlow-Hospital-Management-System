@@ -49,25 +49,31 @@ This document records the security review performed for the GitHub-readiness pas
 
 The repository is public, and earlier commits contained material that must be treated as compromised:
 
-- An admin email address and password in old test/scaffolding files (`auth_testing.md`, `memory/PRD.md`, `backend/tests/conftest.py`, old `.env.example`, saved pytest/Python artifacts).
+- An admin email address and password in old test/scaffolding files (`auth_testing.md`, `memory/PRD.md`, old `backend/tests/conftest.py`, old `.env.example`, saved pytest/Python artifacts).
 - Synthetic demo/staff passwords and test credentials in committed test notes/reports.
 - A third-party PostHog project API key and Emergent script reference in the original `frontend/public/index.html`.
 - Uploaded/generated report PDFs and Python bytecode in the old tree.
 
-**History remediation (2026-12-18):** all sensitive paths and values were removed from every commit by rewriting the repository history (new root commit `88e952b` and sanitized previous `main` `1592ea9`; the old history was pruned from local refs/objects). `main` now points to the rewritten history; publishing it to GitHub requires a force-with-lease push over the old remote `main` (`f7a1508`). Public clones/caches with the old commits must be reset or re-cloned because commit hashes changed.
+### Completed remediation (2026-12-18)
 
-**Rewriting history does not "un-expose" credentials.** The owner must still:
+- **History rewritten and public repo republished.** All sensitive paths and values were removed from every commit, and author/committer metadata was scrubbed to `testkiddo00@gmail.com`. The rewritten `main` was force-pushed to `testkiddo00-oss/CareFlow-Hospital-Management-System` (0 forks). The old commit history is not reachable from any branch/tag there, and local Git objects for old SHAs were pruned (`git cat-file -e` fails for them).
+- **Old public repo isolated.** The former repository was force-pushed with the sanitized history, renamed to `testkiddo00-oss/CareFlow-Hospital-Management-System-legacy-private`, and made private (0 forks). GitHub Actions was disabled on it and its workflow run, artifacts, and caches were deleted. Its branch now points only at sanitized history, and public URLs return 404. **However, GitHub still stores the old unreachable commit objects inside that private repository until the repository is deleted or GitHub Support runs a purge** (verified: the old commit/raw file is retrievable only when authenticated as the owner).
+- **Exposed admin password rotated.** The admin password was replaced with a fresh random value stored only in the ignored local `backend/.env`; the MongoDB hash was updated, `token_version` incremented (invalidating old sessions), and pending reset tokens/lockouts cleared. Verified: new password login returns HTTP 200 and the old published password returns HTTP 401. CI uses unrelated throwaway credentials. No other local user account matched the old password.
+- **Local copies wiped.** Ignored credential-bearing files (`auth_testing.md`, `test_result.md`, `memory/PRD.md`, `test_reports/*`, test/backend `__pycache__`, pytest caches), temporary raw old-history copies (bundle/bare repo), and helper scripts were overwritten/removed; `.env` and synthetic patient storage were preserved.
+- **Public search check.** GitHub code search returned 0 results for the old admin email, old password, old author email, and old analytics key.
 
-1. Rotate the admin password for any environment that ever used the published value, plus any JWT secret, email-provider keys, S3 keys, and the third-party PostHog/Emergent key; disable or delete the old PostHog project if it is no longer used.
-2. Audit `users`, `audit_logs`, and third-party provider dashboards for unexpected access.
-3. Keep `SEED_DEMO_DATA=false` in every deployed environment.
-4. Optionally contact GitHub Support to purge cached old commit views/unreachable objects, since old commit SHAs may remain temporarily accessible through caches even after the force-push.
+**Rewriting history does not "un-expose" credentials.** The owner still must:
+
+1. **Delete the legacy private repository.** Deletion currently returns HTTP 403 because the available GitHub token has `repo`, `workflow`, and `user` scopes but not `delete_repo`; GitHub also has no GraphQL `deleteRepository` mutation. Sign in to GitHub with `delete_repo` authorization (or contact GitHub Support) to delete `testkiddo00-oss/CareFlow-Hospital-Management-System-legacy-private`, and ask Support to purge cached old commit views/SHAs if needed.
+2. **Revoke/rotate remaining third-party credentials.** The old PostHog/Emergent project key, and any JWT, email-provider (SMTP/Resend), or S3 keys that ever used a value exposed in the old history, must be revoked/rotated at those providers. Disable or delete the old PostHog project if it is no longer used.
+3. **Audit provider accounts.** Review PostHog/Emergent, email, storage, and GitHub audit logs for unexpected access, and ensure no other environment uses the old admin password.
+4. **Keep `SEED_DEMO_DATA=false` in every deployed environment** and never commit `.env`.
 
 ## Residual risks and recommendations
 
 | Risk | Notes / recommendation |
 | --- | --- |
-| Exposed credentials in earlier public history | Purged from all commits by history rewrite on 2026-12-18 (force-push to publish), but still rotate every exposed credential/key. GitHub caches may retain old SHAs temporarily. |
+| Exposed credentials in earlier public history | Purged from all commits by history rewrite on 2026-12-18 and sanitized public repo verified; admin password rotated locally. Legacy private repo deletion and provider-side rotation of remaining third-party keys are still pending; GitHub caches may retain old SHAs until purged. |
 | In-process rate limiting | Resets on restart and is not shared across Uvicorn workers/instances. Use a single worker or a shared store (e.g. Redis) before scaling. |
 | No MFA / SSO | Staff and admin accounts rely on passwords; add MFA for privileged roles in production. |
 | Refresh tokens are not rotated per device | Logout/password change invalidates all sessions; fine for this scope, consider rotation for higher assurance. |
