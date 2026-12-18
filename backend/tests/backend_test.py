@@ -338,13 +338,15 @@ class TestEmergency:
 # ---------- Notifications ----------
 class TestNotifications:
     def test_list_and_read_all(self, admin_s):
-        # Use an isolated, non-patient account with no shared state so parallel
-        # tests cannot add notifications/reminders between calls.
+        # Use an isolated temporary doctor account: no tests know this account,
+        # and role broadcasts (registration/emergency) do not target doctors, so
+        # parallel tests cannot add notifications between the assertions below.
         suffix = os.urandom(4).hex()
         email = f"test_notif_{suffix}@careflow.demo"
+        name = f"TEST_Notif {suffix}"
         r = admin_s.post(f"{BASE_URL}/api/admin/users", json={
-            "role": "receptionist", "name": f"TEST_Notif {suffix}",
-            "email": email, "password": "Password@123", "phone": "9000099998"})
+            "role": "doctor", "name": name, "email": email,
+            "password": "Password@123", "phone": "9000099998"})
         assert r.status_code == 200, r.text
         uid = r.json()["id"]
         try:
@@ -366,6 +368,13 @@ class TestNotifications:
             assert r3.status_code == 200 and r3.json()["unread"] == 0
         finally:
             mdb.notifications.delete_many({"user_id": uid})
+            mdb.notifications.delete_many({
+                "title": "Doctor verification request",
+                "message": {"$regex": f"^{re.escape(name)} \\("}})
+            doc_ids = [d["id"] for d in mdb.doctors.find({"user_id": uid}, {"id": 1})]
+            if doc_ids:
+                mdb.schedules.delete_many({"doctor_id": {"$in": doc_ids}})
+                mdb.doctors.delete_many({"id": {"$in": doc_ids}})
             mdb.audit_logs.delete_many({"user_id": uid})
             mdb.login_attempts.delete_many({"identifier": email})
             mdb.users.delete_many({"id": uid})
