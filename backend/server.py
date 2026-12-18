@@ -37,7 +37,12 @@ async def origin_guard(request: Request, call_next):
     same_site = origin and urlparse(origin).netloc == host.split(",")[0].strip()
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and origin and not same_site and origin not in ALLOWED_ORIGINS:
         return JSONResponse({"detail": "Origin not allowed"}, status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 
 @app.exception_handler(Exception)

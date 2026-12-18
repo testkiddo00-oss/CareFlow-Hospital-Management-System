@@ -1,8 +1,18 @@
 """CareFlow backend API regression tests."""
 import os
+import re
 from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
 import requests
+from dotenv import load_dotenv
+from pymongo import MongoClient
+
 from tests.conftest import BASE_URL, ADMIN, PATIENT, login, _session
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+mdb = MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
 
 
 # ---------- Health & public ----------
@@ -21,11 +31,15 @@ class TestHealth:
         r = requests.get(f"{BASE_URL}/api/public/departments")
         assert r.status_code == 200 and len(r.json()) >= 5
 
-    def test_public_doctors_only_verified(self):
+    def test_public_doctors_only_verified(self, admin_s):
+        docs = admin_s.get(f"{BASE_URL}/api/admin/doctors").json()
+        eligible = {d["name"] for d in docs if d["verification"] == "verified" and d["active"]}
+        excluded = {d["name"] for d in docs if d["verification"] != "verified" or not d["active"]}
         r = requests.get(f"{BASE_URL}/api/public/doctors")
         assert r.status_code == 200
-        emails_names = [d["name"] for d in r.json()]
-        assert "Dr. Priya Nair" not in emails_names  # pending
+        public_names = {d["name"] for d in r.json()}
+        assert public_names <= eligible
+        assert public_names.isdisjoint(excluded)
 
 
 # ---------- Auth ----------
@@ -96,11 +110,6 @@ def _verified_doctor(admin_s):
     return next(d for d in docs if d["verification"] == "verified" and d["active"])
 
 
-def _pending_doctor(admin_s):
-    docs = admin_s.get(f"{BASE_URL}/api/admin/doctors").json()
-    return next(d for d in docs if d["verification"] == "pending")
-
-
 def _future_working_date(offset_start=2):
     # Mon-Sat working days. Pick next non-Sunday from today+offset_start.
     d = date.today() + timedelta(days=offset_start)
@@ -109,32 +118,82 @@ def _future_working_date(offset_start=2):
     return d.isoformat()
 
 
+def _create_temp_doctor(admin_s, verified=False):
+    suffix = os.urandom(3).hex()
+    email = f"test_doctor_{suffix}@careflow.demo"
+    name = f"TEST Doctor {suffix}"
+    r = admin_s.post(f"{BASE_URL}/api/admin/users", json={
+        "role": "doctor", "name": name, "email": email, "password": "Doctor@123",
+        "specialization": "General Medicine"})
+    assert r.status_code == 200, r.text
+    user_id = r.json()["id"]
+    docs = admin_s.get(f"{BASE_URL}/api/admin/doctors").json()
+    doc = next(d for d in docs if d.get("user_id") == user_id)
+    if verified:
+        vr = admin_s.patch(f"{BASE_URL}/api/admin/doctors/{doc['id']}", json={"verification": "verified"})
+        assert vr.status_code == 200, vr.text
+    return doc, user_id, email, name
+
+
+def _delete_temp_doctor(doc_id, user_id, email, name):
+    mdb.appointments.delete_many({"doctor_id": doc_id})
+    mdb.schedule_exceptions.delete_many({"doctor_id": doc_id})
+    mdb.schedules.delete_many({"doctor_id": doc_id})
+    mdb.doctors.delete_many({"id": doc_id})
+    mdb.notifications.delete_many({"user_id": user_id})
+    mdb.notifications.delete_many({"title": "Doctor verification request",
+                                   "message": {"$regex": f"^{re.escape(name)} "}})
+    mdb.audit_logs.delete_many({"entity_id": {"$in": [user_id, doc_id]}})
+    mdb.users.delete_many({"id": user_id})
+
+
+@pytest.fixture(scope="class")
+def slot_doctor(admin_s):
+    """Isolated verified doctor with a known schedule for slot-engine assertions."""
+    doc, user_id, email, name = _create_temp_doctor(admin_s, verified=True)
+    try:
+        r = admin_s.put(f"{BASE_URL}/api/schedules/{doc['id']}", json={
+            "working_days": [0, 1, 2, 3, 4, 5], "start_time": "09:00", "end_time": "17:00",
+            "slot_minutes": 30, "breaks": [{"start": "13:00", "end": "14:00"}]})
+        assert r.status_code == 200, r.text
+        yield doc
+    finally:
+        _delete_temp_doctor(doc["id"], user_id, email, name)
+
+
 class TestSlots:
-    def test_no_slots_past(self, admin_s):
-        doc = _verified_doctor(admin_s)
+    def test_no_slots_past(self, slot_doctor):
         past = (date.today() - timedelta(days=3)).isoformat()
-        r = requests.get(f"{BASE_URL}/api/doctors/{doc['id']}/slots", params={"date": past})
+        r = requests.get(f"{BASE_URL}/api/doctors/{slot_doctor['id']}/slots", params={"date": past})
         assert r.status_code == 200 and r.json()["slots"] == []
 
-    def test_no_slots_sunday(self, admin_s):
-        doc = _verified_doctor(admin_s)
+    def test_no_slots_sunday(self, slot_doctor):
         d = date.today() + timedelta(days=1)
         while d.weekday() != 6:
             d += timedelta(days=1)
-        r = requests.get(f"{BASE_URL}/api/doctors/{doc['id']}/slots", params={"date": d.isoformat()})
+        r = requests.get(f"{BASE_URL}/api/doctors/{slot_doctor['id']}/slots", params={"date": d.isoformat()})
         assert r.status_code == 200 and r.json()["slots"] == []
 
-    def test_slots_skip_break(self, admin_s):
-        doc = _verified_doctor(admin_s)
+    def test_slots_skip_break(self, slot_doctor):
         d = _future_working_date(2)
-        slots = requests.get(f"{BASE_URL}/api/doctors/{doc['id']}/slots", params={"date": d}).json()["slots"]
+        slots = requests.get(f"{BASE_URL}/api/doctors/{slot_doctor['id']}/slots", params={"date": d}).json()["slots"]
         starts = [s["start"] for s in slots]
+        assert starts, "expected slots on a working day"
         assert "13:00" not in starts and "13:30" not in starts
 
     def test_pending_doctor_not_bookable(self, admin_s):
-        pending = _pending_doctor(admin_s)
-        r = requests.get(f"{BASE_URL}/api/doctors/{pending['id']}/slots", params={"date": _future_working_date(2)})
-        assert r.status_code == 404
+        doc, user_id, email, name = _create_temp_doctor(admin_s, verified=False)
+        try:
+            r = requests.get(f"{BASE_URL}/api/doctors/{doc['id']}/slots", params={"date": _future_working_date(2)})
+            assert r.status_code == 404
+            public = requests.get(f"{BASE_URL}/api/public/doctors").json()
+            assert docs_absent(public, doc["id"])
+        finally:
+            _delete_temp_doctor(doc["id"], user_id, email, name)
+
+
+def docs_absent(doctors, doctor_id):
+    return all(d.get("id") != doctor_id for d in doctors)
 
 
 class TestBooking:
@@ -196,20 +255,29 @@ class TestDoctor:
     def test_doctor_schedule_update_and_holiday(self, doctor_s):
         me = doctor_s.get(f"{BASE_URL}/api/doctor/me").json()
         did = me["id"]
-        r = doctor_s.put(f"{BASE_URL}/api/schedules/{did}", json={
-            "working_days": [0, 1, 2, 3, 4, 5], "start_time": "09:00", "end_time": "17:00",
-            "slot_minutes": 30, "breaks": [{"start": "13:00", "end": "14:00"}]})
-        assert r.status_code == 200
+        original = doctor_s.get(f"{BASE_URL}/api/schedules/{did}").json().get("schedule") or {}
+        fields = ("working_days", "start_time", "end_time", "slot_minutes", "breaks")
+        restore = ({k: original[k] for k in fields} if all(k in original for k in fields) else
+                   {"working_days": [0, 1, 2, 3, 4, 5], "start_time": "09:00", "end_time": "17:00",
+                    "slot_minutes": 30, "breaks": [{"start": "13:00", "end": "14:00"}]})
+        exc_id = None
+        try:
+            r = doctor_s.put(f"{BASE_URL}/api/schedules/{did}", json={
+                "working_days": [0, 1, 2, 3, 4, 5], "start_time": "09:00", "end_time": "17:00",
+                "slot_minutes": 30, "breaks": [{"start": "13:00", "end": "14:00"}]})
+            assert r.status_code == 200
 
-        holiday = _future_working_date(5)
-        r2 = doctor_s.post(f"{BASE_URL}/api/schedules/{did}/exceptions",
-                           json={"date": holiday, "type": "holiday", "reason": "TEST_holiday"})
-        assert r2.status_code == 200
-        exc_id = r2.json()["id"]
-        slots = requests.get(f"{BASE_URL}/api/doctors/{did}/slots", params={"date": holiday}).json()["slots"]
-        assert slots == []
-        # cleanup
-        doctor_s.delete(f"{BASE_URL}/api/schedules/{did}/exceptions/{exc_id}")
+            holiday = _future_working_date(5)
+            r2 = doctor_s.post(f"{BASE_URL}/api/schedules/{did}/exceptions",
+                               json={"date": holiday, "type": "holiday", "reason": "TEST_holiday"})
+            assert r2.status_code == 200
+            exc_id = r2.json()["id"]
+            slots = requests.get(f"{BASE_URL}/api/doctors/{did}/slots", params={"date": holiday}).json()["slots"]
+            assert slots == []
+        finally:
+            if exc_id:
+                doctor_s.delete(f"{BASE_URL}/api/schedules/{did}/exceptions/{exc_id}")
+            doctor_s.put(f"{BASE_URL}/api/schedules/{did}", json=restore)
 
 
 # ---------- Admin ----------

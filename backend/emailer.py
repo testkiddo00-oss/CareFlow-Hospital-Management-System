@@ -59,6 +59,15 @@ class _EmailScan(HTMLParser):
             self._href, self._text = None, []
 
 
+def _local_dev_http(url: str) -> bool:
+    # The console provider is for local development only. Allow its loopback reset
+    # links to use http://localhost, while real email providers stay https-only.
+    if EMAIL_PROVIDER not in ("console", "dev", ""):
+        return False
+    parsed = urlparse(url)
+    return parsed.scheme == "http" and parsed.hostname == "localhost"
+
+
 def _assert_safe_email(subject: str, html: str) -> None:
     scan = _EmailScan()
     scan.feed(html)
@@ -72,8 +81,8 @@ def _assert_safe_email(subject: str, html: str) -> None:
         low = url.strip().lower()
         if low.startswith(("mailto:", "tel:", "cid:", "#")):
             continue
-        if not low.startswith("https://"):
-            raise ValueError(f"Email links/assets must be absolute https: {url!r} (G3)")
+        if not low.startswith("https://") and not _local_dev_http(low):
+            raise ValueError(f"Email links/assets must be absolute https (http://localhost only for console dev): {url!r} (G3)")
         host = urlparse(low).hostname or ""
         if not _host_ok(host) or urlparse(low).username is not None:
             raise ValueError(f"Shortened, numeric-host or credential-bearing URL: {url!r} (G3)")

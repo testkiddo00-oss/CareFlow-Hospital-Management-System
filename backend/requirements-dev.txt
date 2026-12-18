@@ -1,0 +1,6 @@
+# Test dependencies (install alongside requirements.txt).
+-r requirements.txt
+pytest==9.2.0
+pytest-xdist==3.8.0
+requests==2.34.2
+pypdf==7.1.0

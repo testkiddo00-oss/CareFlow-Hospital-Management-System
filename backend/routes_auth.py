@@ -1,4 +1,5 @@
 import os
+import logging
 import secrets
 from datetime import datetime, timezone, timedelta
 from typing import Optional
@@ -10,6 +11,7 @@ from core import (db, new_id, now_iso, hash_password, verify_password, make_toke
 from emailer import send_email, reset_email_html
 
 router = APIRouter(prefix="/api/auth")
+logger = logging.getLogger("careflow.auth")
 
 
 class RegisterIn(BaseModel):
@@ -150,7 +152,8 @@ async def refresh(request: Request, response: Response):
         raise HTTPException(401, "Account not available")
     if user.get("token_version", 0) != tv:
         raise HTTPException(401, "Session has been revoked")
-    response.set_cookie("access_token", make_token(uid, "access", tv), httponly=True, secure=True, samesite="none", max_age=1800, path="/")
+    response.set_cookie("access_token", make_token(uid, "access", tv), httponly=True, secure=_cookie_secure(),
+                        samesite=_cookie_samesite(), max_age=1800, path="/")
     return public_user(user)
 
 
@@ -163,7 +166,11 @@ async def forgot(body: ForgotIn, request: Request):
         await db.password_reset_tokens.insert_one({"token": token, "user_id": user["id"], "used": False,
                                                    "expires_at": datetime.now(timezone.utc) + timedelta(hours=1)})
         link = f"{os.environ['FRONTEND_URL'].rstrip('/')}/reset-password?token={token}"
-        await send_email(to=user["email"], subject="Reset your CareFlow password", html=reset_email_html(user["name"], link))
+        try:
+            await send_email(to=user["email"], subject="Reset your CareFlow password", html=reset_email_html(user["name"], link))
+        except Exception as exc:
+            # Keep the endpoint response generic and never log the reset token/link.
+            logger.warning("Password reset email could not be sent for user %s (%s)", user["id"], type(exc).__name__)
     return {"message": "If an account exists for this email, a reset link has been sent."}
 
 

@@ -81,15 +81,18 @@ async def doctor_slots(doctor_id: str, date: str, exclude: Optional[str] = None)
 
 
 # ---------- Schedules ----------
+TIME_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
 class BreakIn(BaseModel):
-    start: str = Field(pattern=r"^\d{2}:\d{2}$")
-    end: str = Field(pattern=r"^\d{2}:\d{2}$")
+    start: str = Field(pattern=TIME_PATTERN)
+    end: str = Field(pattern=TIME_PATTERN)
 
 
 class ScheduleIn(BaseModel):
     working_days: List[int]
-    start_time: str = Field(pattern=r"^\d{2}:\d{2}$")
-    end_time: str = Field(pattern=r"^\d{2}:\d{2}$")
+    start_time: str = Field(pattern=TIME_PATTERN)
+    end_time: str = Field(pattern=TIME_PATTERN)
     slot_minutes: int = Field(ge=10, le=120)
     breaks: List[BreakIn] = []
 
@@ -97,8 +100,8 @@ class ScheduleIn(BaseModel):
 class ExceptionIn(BaseModel):
     date: str
     type: str = Field(pattern="^(holiday|block)$")
-    start_time: Optional[str] = None
-    end_time: Optional[str] = None
+    start_time: Optional[str] = Field(None, pattern=TIME_PATTERN)
+    end_time: Optional[str] = Field(None, pattern=TIME_PATTERN)
     reason: str = ""
 
 

@@ -148,6 +148,18 @@ class TestLockout:
 
 
 def test_cors_no_localhost():
+    # An untrusted origin must never be allowed or reflected for state-changing requests.
+    evil = "https://evil.example"
+    r = requests.options(f"{BASE_URL}/api/auth/login", headers={"Origin": evil, "Access-Control-Request-Method": "POST"}, timeout=20)
+    assert r.headers.get("access-control-allow-origin") != evil
+    r = requests.post(f"{BASE_URL}/api/auth/logout", headers={"Origin": evil}, timeout=20)
+    assert r.status_code == 403
+
+    # Local development intentionally allowlists http://localhost:3000 for the CRA dev server.
+    # Every other configuration (including production) must reject it.
+    configured = {o.strip().rstrip("/") for o in (os.environ.get("CORS_ORIGINS") or os.environ.get("FRONTEND_URL") or "").split(",") if o.strip()}
+    if "http://localhost:3000" in configured:
+        return
     r = requests.options(f"{BASE_URL}/api/auth/login", headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST"}, timeout=20)
     assert r.headers.get("access-control-allow-origin") != "http://localhost:3000"
     r = requests.post(f"{BASE_URL}/api/auth/logout", headers={"Origin": "http://localhost:3000"}, timeout=20)

@@ -269,11 +269,19 @@ async def rx_pdf(rx_id: str, user=Depends(require("doctor", "admin", "patient"))
     dept = await db.departments.find_one({"id": doctor.get("department_id")}, {"_id": 0, "name": 1}) or {}
     data = prescription_pdf(rx, patient, doctor, dept.get("name", ""), await get_settings())
     await audit(user, "download_prescription", "prescription", rx_id)
-    return Response(content=data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="CareFlow-{rx["code"]}.pdf"'})
+    return Response(content=data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="CareFlow-{rx["code"]}.pdf"',
+                             "Cache-Control": "private, no-store"})
 
 
 # ---------- Medical reports ----------
 ALLOWED = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
+IMAGE_MAGIC = {
+    "png": lambda d: d.startswith(b"\x89PNG\r\n\x1a\n"),
+    "jpg": lambda d: d.startswith(b"\xff\xd8\xff"),
+    "jpeg": lambda d: d.startswith(b"\xff\xd8\xff"),
+    "webp": lambda d: len(d) >= 12 and d[:4] == b"RIFF" and d[8:12] == b"WEBP",
+}
 MAX_BYTES = 10 * 1024 * 1024
 
 
@@ -299,6 +307,8 @@ async def upload_report(patient_id: str = Form(...), title: str = Form(...), rep
             raise HTTPException(400, "File is larger than 10 MB")
         if ext == "pdf" and not data.startswith(b"%PDF"):
             raise HTTPException(400, "File content does not match a PDF")
+        if ext in IMAGE_MAGIC and not IMAGE_MAGIC[ext](data):
+            raise HTTPException(400, "File content does not match its file extension")
         res = await put_object(f"{APP_NAME}/reports/{patient_id}/{rid}.{ext}", data, ALLOWED[ext])
         meta = {"storage_path": res["path"], "filename": file.filename[:120], "content_type": ALLOWED[ext], "size": len(data)}
     rep = {"id": rid, "patient_id": patient_id, "doctor_id": doctor_id, "title": title.strip(), "report_type": report_type, "observations": observations,
@@ -316,5 +326,8 @@ async def report_file(rid: str, user=Depends(require("doctor", "admin", "patient
         raise HTTPException(404, "File not found")
     await can_view_patient(user, rep["patient_id"], clinical=True)
     data, _ = await get_object(rep["file"]["storage_path"])
+    raw_name = rep["file"].get("filename", "")
+    safe_name = re.sub(r"[^A-Za-z0-9._ -]", "_", raw_name).strip(" .")[:120] or f"report-{rid}"
     return Response(content=data, media_type=rep["file"]["content_type"],
-                    headers={"Content-Disposition": f'inline; filename="{rep["file"]["filename"]}"'})
+                    headers={"Content-Disposition": f'inline; filename="{safe_name}"',
+                             "Cache-Control": "private, no-store"})

@@ -35,6 +35,7 @@ INDEXES = {
         IndexModel([("code", ASCENDING)], name="code", unique=True),
         IndexModel([("doctor_id", ASCENDING), ("date", ASCENDING), ("start_time", ASCENDING)], name="slot_lock", unique=True, partialFilterExpression={"slot_active": True}),
         IndexModel([("patient_id", ASCENDING), ("date", DESCENDING)], name="patient_date"),
+        IndexModel([("doctor_id", ASCENDING), ("patient_id", ASCENDING)], name="doctor_patient"),
         IndexModel([("date", ASCENDING), ("status", ASCENDING)], name="date_status"),
     ],
     "clinical_notes": [IndexModel([("patient_id", ASCENDING), ("created_at", DESCENDING)], name="patient")],
@@ -159,7 +160,9 @@ async def patient_of(user: dict) -> dict:
 
 
 async def doctor_has_patient(doctor_id: str, patient_id: str) -> bool:
-    return bool(await db.appointments.find_one({"doctor_id": doctor_id, "patient_id": patient_id}, {"_id": 1}))
+    # A cancelled/rejected booking does not create an ongoing care relationship.
+    return bool(await db.appointments.find_one({"doctor_id": doctor_id, "patient_id": patient_id,
+                                                 "status": {"$nin": ["cancelled", "rejected"]}}, {"_id": 1}))
 
 
 async def notify(user_ids, title: str, message: str, ntype: str = "info", link: str = ""):
